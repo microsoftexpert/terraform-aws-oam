@@ -17,7 +17,7 @@
 - 🚫 **Never a wildcard principal.** The generated sink policy always scopes `Principal` to explicit 12-digit account IDs (`arn:aws:iam::<acct>:root`) or an `aws:PrincipalOrgID` condition derived from an AWS Organization ID/ARN you supply — it has no code path that emits `"*"` unconditionally.
 - 📊 **Least data-type sharing.** `sink_policy_resource_types` defaults to `AWS::CloudWatch::Metric` + `AWS::Logs::LogGroup` only; X-Ray traces, Application Insights, and Internet Monitor data require an explicit opt-in, both on the sink policy and on each link's own `resource_types`.
 - 🔗 **`links` is a real `for_each` collection.** Keyed by a caller-supplied stable string, each entry owns its own `sink_identifier`, `resource_types`, `label_template`, and optional log-group/metric filters — one call can create links to multiple sinks or multiple filtered views.
-- 🧭 **No cross-account provider aliasing.** Unlike `tf-mod-aws-vpc-peering`, every OAM resource lives in a single account/Region and the three resource types reference each other purely by ARN — call this module once per account, passing the sink's `arn` output across the account boundary as a literal string.
+- 🧭 **No cross-account provider aliasing.** Unlike `terraform-aws-vpc-peering`, every OAM resource lives in a single account/Region and the three resource types reference each other purely by ARN — call this module once per account, passing the sink's `arn` output across the account boundary as a literal string.
 - 🏷️ **Tags on every taggable resource.** `var.tags` flows to the sink and to every link; the sink policy is not taggable (AWS does not expose a `tags` argument on it).
 
 > 💡 **Why it matters:** Cross-account observability is a classic "who is allowed to see what, from where" problem. Modeling the sink, its policy, and every link through one deeply-typed module means a complete, auditable, least-privilege sharing relationship is described the same way from either side of the account boundary — instead of hand-rolled sink-policy JSON drifting independently at every call site.
@@ -38,25 +38,25 @@ Whether it's a star, a professional connection, or a coffee, every gesture helps
 
 ## 🗺️ Where this fits in the family
 
-`tf-mod-aws-oam` is a **security/observability** module that spans account boundaries by design. It consumes nothing from other infrastructure modules directly — its only cross-boundary input is a sink ARN, passed as a plain string across the account boundary — and the telemetry it shares (log groups, metrics) is owned entirely by other modules in each source account.
+`terraform-aws-oam` is a **security/observability** module that spans account boundaries by design. It consumes nothing from other infrastructure modules directly — its only cross-boundary input is a sink ARN, passed as a plain string across the account boundary — and the telemetry it shares (log groups, metrics) is owned entirely by other modules in each source account.
 
 ```mermaid
 flowchart LR
  subgraph mon["Monitoring account"]
  direction TB
- oamMon["tf-mod-aws-oam<br/>(create_sink = true)<br/>sink + sink_policy"]
+ oamMon["terraform-aws-oam<br/>(create_sink = true)<br/>sink + sink_policy"]
  end
 
  subgraph srcA["Source account A"]
  direction TB
- logsA["tf-mod-aws-cloudwatch-log-group"]
- oamA["tf-mod-aws-oam<br/>(create_sink = false)<br/>links"]
+ logsA["terraform-aws-cloudwatch-log-group"]
+ oamA["terraform-aws-oam<br/>(create_sink = false)<br/>links"]
  end
 
  subgraph srcB["Source account B"]
  direction TB
- logsB["tf-mod-aws-cloudwatch-log-group"]
- oamB["tf-mod-aws-oam<br/>(create_sink = false)<br/>links"]
+ logsB["terraform-aws-cloudwatch-log-group"]
+ oamB["terraform-aws-oam<br/>(create_sink = false)<br/>links"]
  end
 
  oamMon -->|"arn (sink_identifier)"| oamA
@@ -75,7 +75,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
- subgraph mod["tf-mod-aws-oam"]
+ subgraph mod["terraform-aws-oam"]
  direction TB
  sink["aws_oam_sink.this<br/>count = create_sink ? 1: 0<br/>(keystone)"]
  policy["aws_oam_sink_policy.this<br/>count = create_sink and<br/>len(sink_policy_principals) &gt; 0 ? 1: 0"]
@@ -152,7 +152,7 @@ Split by **which side of the pattern this invocation manages** — the two sides
 ## 📁 Module Structure
 
 ```
-tf-mod-aws-oam/
+terraform-aws-oam/
 ├── providers.tf # required_providers (aws >= 6.0, < 7.0); no provider block; no configuration_aliases
 ├── variables.tf # name → create_sink → sink_policy_principals → sink_policy_resource_types → links → tags → timeouts
 ├── main.tf # sink.this (count) + sink_policy.this (count) + link.this (for_each)
@@ -217,7 +217,7 @@ module "oam_source" {
 | Input | Type | Source module |
 |---|---|---|
 | `sink_policy_principals[*]` | `string` (account id, or Organization id/ARN) | Account/Organization inventory (not a Terraform module) |
-| `links[*].sink_identifier` | `string` (sink ARN) | Another `tf-mod-aws-oam` invocation (`create_sink = true`) in the monitoring account |
+| `links[*].sink_identifier` | `string` (sink ARN) | Another `terraform-aws-oam` invocation (`create_sink = true`) in the monitoring account |
 
 ### Emits
 
@@ -514,7 +514,7 @@ module "oam_self" {
 <summary><strong>15 · End-to-end composition — log group in a source account shared to a monitoring sink</strong></summary>
 
 ```hcl
-# --- Source account: the telemetry itself, via tf-mod-aws-cloudwatch-log-group ---
+# --- Source account: the telemetry itself, via terraform-aws-cloudwatch-log-group ---
 module "app_logs" {
   source            = "git::https://github.com/microsoftexpert/tf_mod_aws_cloudwatch_log_group?ref=v1.0.0"
   name              = "/casey/app/orders-service"
@@ -604,7 +604,7 @@ No output in this module is `sensitive = true` — OAM resources carry no secret
 ## 🚀 Runbook
 
 ```powershell
-cd C:\GitHubCode\newawsmodules\tf-mod-aws-oam
+cd C:\GitHubCode\newawsmodules\terraform-aws-oam
 terraform init -backend=false
 terraform validate
 terraform fmt -check

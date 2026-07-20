@@ -19,7 +19,7 @@ terraform {
 # CloudWatch Observability Access Manager is inherently a MULTI-ACCOUNT pattern,
 # but every aws_oam_sink / aws_oam_link / aws_oam_sink_policy resource lives in a
 # SINGLE account/Region and the three resource types reference each other only by
-# ARN — unlike tf-mod-aws-vpc-peering, this module needs no `aws.peer`
+# ARN — unlike terraform-aws-vpc-peering, this module needs no `aws.peer`
 # configuration_aliases. Call it once per account, in that account's own root
 # module/pipeline run, each pointed at its own provider:
 #

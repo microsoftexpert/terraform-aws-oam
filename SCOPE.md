@@ -1,4 +1,4 @@
-# tf-mod-aws-oam — SCOPE
+# terraform-aws-oam — SCOPE
 
 Composite module for AWS CloudWatch **Observability Access Manager (OAM)** —
 the cross-account/cross-Region primitive that lets a central **monitoring
@@ -31,7 +31,7 @@ Referenced by ARN or left entirely to the resource's own owning module — never
 created here:
 
 - The actual telemetry being shared — CloudWatch log groups
-  (`tf-mod-aws-cloudwatch-log-group`), custom/default metrics (emitted by any
+  (`terraform-aws-cloudwatch-log-group`), custom/default metrics (emitted by any
   compute/database/networking module), X-Ray traces, and Application
   Signals/Insights applications. OAM shares **visibility** into these; it does
   not create or configure them.
@@ -51,7 +51,7 @@ created here:
 | Input | Type | Source module |
 |---|---|---|
 | `sink_policy_principals[*]` | `string` (12-digit account id, or Organization id/ARN) | Account/Organization inventory — not a Terraform module; typically a pipeline variable or `data.aws_organizations_organization` |
-| `links[*].sink_identifier` | `string` (sink ARN) | Another invocation of `tf-mod-aws-oam` (`create_sink = true`) in the monitoring account — passed as a literal ARN string across the account boundary |
+| `links[*].sink_identifier` | `string` (sink ARN) | Another invocation of `terraform-aws-oam` (`create_sink = true`) in the monitoring account — passed as a literal ARN string across the account boundary |
 
 > **Foundation-adjacent module** — OAM consumes no infrastructure resource by
 > reference (no `vpc_id`, no `kms_key_arn`); its only cross-boundary input is
@@ -206,7 +206,7 @@ role** is created or required.
   cost-management precedents elsewhere in the library where a single optional
   primary resource is `count`-gated rather than modeled as a one-entry map.
 - **No `configuration_aliases` / cross-account provider wiring**, unlike
-  `tf-mod-aws-vpc-peering`. Every OAM resource (sink, sink policy, link) is
+  `terraform-aws-vpc-peering`. Every OAM resource (sink, sink policy, link) is
   created in a single account/Region and the three resource types reference
   each other purely by ARN string — there is no Terraform-native requester/
   accepter resource pair to reconcile within one provider graph, so the
